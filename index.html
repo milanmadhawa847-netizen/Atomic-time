@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATOMIC CASCADE // SIGNAL RADAR (100ms → 1s-1D)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      background-color: #060a12;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(9, 14, 26, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+    .pulse-ring {
+      animation: pulseRing 1.8s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .pulse-ring-red {
+      animation: pulseRingRed 1.8s infinite;
+    }
+    @keyframes pulseRingRed {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090e1a; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- FLOATING TOAST NOTIFICATION -->
+  <div id="toastBanner" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md hidden transition-all duration-300">
+    <div id="toastBox" class="rounded-xl p-3.5 border backdrop-blur-xl shadow-2xl flex items-center justify-between gap-3 bg-slate-900/95 border-emerald-500/60">
+      <div class="flex items-center gap-2.5">
+        <span id="toastIcon" class="text-xl">🚀</span>
+        <div>
+          <div id="toastTitle" class="text-xs font-extrabold tracking-wider uppercase text-emerald-400">STRONG BUY SIGNAL</div>
+          <div id="toastBody" class="text-[11px] text-slate-300 mono mt-0.5">BTCUSDT @ $0.00 | Conf: 88%</div>
+        </div>
+      </div>
+      <button onclick="hideToast()" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded bg-slate-800">✕</button>
+    </div>
+  </div>
+
+  <div class="max-w-5xl mx-auto px-3 pt-3 space-y-3.5">
+
+    <!-- TOP HEADER & UNIVERSAL COIN SELECTOR -->
+    <header class="glass-card rounded-2xl p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-bold text-lg">
+            ⚛
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5">
+              ATOMIC CASCADE <span class="text-cyan-400">//</span> SIGNAL RADAR
+            </h1>
+            <p class="text-[11px] text-slate-400">100ms Atoms → Direct 1s–1D Aggregation • 100% Real Binance Feed</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="soundToggleBtn" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+            🔊 Sound: ON
+          </button>
+          <button id="pushToggleBtn" onclick="requestPushPermission()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:border-amber-400/50">
+            🔔 Push
+          </button>
+          <button onclick="triggerTestAlert()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25">
+            ⚡ Test
+          </button>
+        </div>
+      </div>
+
+      <!-- UNIVERSAL COIN SEARCH + QUICK PICK -->
+      <div class="pt-2 border-t border-slate-800/80 space-y-2">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input id="coinSearchInput" type="text" placeholder="Type any Binance coin (e.g. BTC, ETH, SOL, XRP, DOGE, PEPE, SUI)..."
+              onkeydown="if(event.key==='Enter') loadCustomCoin()"
+              class="w-full bg-slate-950/90 border border-slate-700/80 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 mono uppercase outline-none" />
+          </div>
+          <button onclick="loadCustomCoin()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs tracking-wide transition">
+            LOAD
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <span class="text-[10px] text-slate-500 uppercase font-bold shrink-0 mr-1">Quick:</span>
+          <button onclick="selectSymbol('BTCUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">BTC</button>
+          <button onclick="selectSymbol('ETHUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">ETH</button>
+          <button onclick="selectSymbol('SOLUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">SOL</button>
+          <button onclick="selectSymbol('BNBUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">BNB</button>
+          <button onclick="selectSymbol('XRPUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">XRP</button>
+          <button onclick="selectSymbol('DOGEUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">DOGE</button>
+          <button onclick="selectSymbol('PEPEUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">PEPE</button>
+          <button onclick="selectSymbol('SUIUSDT')" class="coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400">SUI</button>
+        </div>
+      </div>
+
+      <!-- LIVE CONNECTION & PRICE STRIP -->
+      <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="activeSymbolLabel" class="text-xs font-extrabold mono text-cyan-400">BTCUSDT</span>
+            <span id="connBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-amber-500/15 text-amber-300 border border-amber-500/40">
+              <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+              <span id="connText">CONNECTING BINANCE...</span>
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2.5 mt-1">
+            <span id="livePriceDisplay" class="text-2xl sm:text-3xl font-extrabold mono text-white tracking-tight">--</span>
+            <span id="live24hChange" class="text-xs font-bold mono text-slate-400">0.00%</span>
+          </div>
+        </div>
+
+        <button onclick="reconnectFeed()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5">
+          ↻ Reconnect
+        </button>
+      </div>
+    </header>
+
+    <!-- MASTER SIGNAL COMMAND CENTER -->
+    <section id="signalRadarCard" class="glass-card rounded-2xl p-4 border-slate-700/80 transition-all duration-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">🎯 MASTER ATOMIC SIGNAL RADAR</span>
+          <span id="signalScoreBadge" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold mono bg-slate-800 text-slate-300 border border-slate-700">CONF: 0%</span>
+        </div>
+        <span id="alignedCountLabel" class="text-[11px] mono text-slate-400">0/9 Timeframes Aligned</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <!-- Main Signal Banner -->
+        <div id="signalActionBox" class="md:col-span-5 rounded-xl p-3.5 bg-slate-900/90 border border-slate-700/80 text-center">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">CURRENT ACTION</div>
+          <div id="signalActionText" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-300 mt-1">SCANNING / WAIT</div>
+          <div id="signalSubText" class="text-[11px] text-slate-400 mt-1">Waiting for 100ms atomic confluence...</div>
+        </div>
+
+        <!-- 3-Point Confirmation Checklist -->
+        <div class="md:col-span-4 space-y-1.5 bg-slate-950/60 rounded-xl p-3 border border-slate-800/80">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">3-Point Atomic Confirmation</div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">1. Micro Burst (1s–1m)</span>
+            <span id="chkMicro" class="mono font-bold text-slate-500">WAIT</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">2. Macro Atomic (15m–1D)</span>
+            <span id="chkMacro" class="mono font-bold text-slate-500">WAIT</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">3. 100ms Pattern Match</span>
+            <span id="chkPattern" class="mono font-bold text-slate-500">0%</span>
+          </div>
+        </div>
+
+        <!-- Sniper Entry / TP / SL -->
+        <div class="md:col-span-3 space-y-1.5 bg-slate-950/60 rounded-xl p-3 border border-slate-800/80">
+          <div class="flex justify-between text-[11px] mono">
+            <span class="text-slate-400">ENTRY:</span>
+            <span id="sigEntry" class="text-white font-bold">--</span>
+          </div>
+          <div class="flex justify-between text-[11px] mono">
+            <span class="text-emerald-400">TP (+0.6%):</span>
+            <span id="sigTP" class="text-emerald-300 font-bold">--</span>
+          </div>
+          <div class="flex justify-between text-[11px] mono">
+            <span class="text-rose-400">SL (-0.3%):</span>
+            <span id="sigSL" class="text-rose-300 font-bold">--</span>
+          </div>
+          <button id="execSignalBtn" onclick="executeSignalTrade()" disabled
+            class="w-full mt-1 py-1.5 rounded-lg text-[11px] font-extrabold tracking-wide bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed transition">
+            NO ACTIVE SIGNAL
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- UNIFIED 9-TIMEFRAME MULTI-COLOR ATOMIC GRAPH -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
+            🌈 UNIFIED 9-TIMEFRAME ATOMIC GRAPH (1s → 1D)
+          </h2>
+          <p class="text-[11px] text-slate-400">හැම ටයිම් ෆ්‍රේම් එකක්ම කෙලින්ම 100ms Atoms වලින් පෝෂණය වී පාට 9කින් එකම ග්‍රාෆ් එකේ ඇඳේ</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleAllLayers(true)" class="px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-cyan-300 border border-slate-700">ALL 9</button>
+          <button onclick="focusCoreLayers()" class="px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">1s+1m+1h+1D</button>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="relative w-full h-64 sm:h-72 bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden">
+        <canvas id="unifiedChartCanvas" class="w-full h-full block"></canvas>
+        <div id="chartTooltip" class="hidden absolute top-2 left-2 bg-slate-900/95 border border-slate-700 rounded-lg p-2 text-[10px] mono pointer-events-none z-10 shadow-xl"></div>
+      </div>
+
+      <!-- 9 Interactive Color Legend Pills -->
+      <div id="tfLegendGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-9 gap-1.5"></div>
+    </section>
+
+    <!-- MASTER 100ms ATOMIC STREAM + 100ms PATTERN MATCHER -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <!-- Master 100ms Atomic Stream -->
+      <section class="lg:col-span-7 glass-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+              Master 100ms Atomic Stream
+              <span id="atomCountBadge" class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 text-[10px] mono">0 ATOMS</span>
+            </h3>
+            <p class="text-[11px] text-slate-400">සැබෑ 100ms පරමාණුක කැන්ඩල් සහ Buy/Sell Volume Delta</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] mono">
+            <span class="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300">TPS: <b id="tpsVal" class="text-cyan-400">0</b></span>
+            <span class="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300">Flow: <b id="flowVal" class="text-emerald-400">0%</b></span>
+          </div>
+        </div>
+        <div class="w-full h-44 bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden">
+          <canvas id="atomicStreamCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </section>
+
+      <!-- Live 100ms Atomic Pattern Matcher -->
+      <section class="lg:col-span-5 glass-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-1.5">
+              🧬 100ms ATOMIC PATTERN MATCHER
+            </h3>
+            <p class="text-[11px] text-slate-400">අන්තිම 1.2s (12 Atoms) රටාව අතීත හිස්ට්‍රි එකත් එක්ක සැසඳීම</p>
+          </div>
+          <span id="patternBufLabel" class="text-[10px] mono px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">Buf: 0/1500</span>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800">
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase">Similarity Score</div>
+            <div id="patternMatchPct" class="text-lg font-extrabold mono text-amber-400">0.0%</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-400 uppercase">Historical Outcome</div>
+            <div id="patternOutcomeLabel" class="text-xs font-extrabold mono text-slate-300">COLLECTING ATOMS...</div>
+          </div>
+        </div>
+
+        <div class="w-full h-28 bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden">
+          <canvas id="patternMatchCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- PAPER TRADING SIMULATOR & AUDIT LOG -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <!-- Paper Trading Terminal -->
+      <section class="lg:col-span-6 glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">PAPER TRADING SIMULATOR</h3>
+          </div>
+          <button onclick="resetPaperAccount()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+            Reset ($10k)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Virtual Balance</div>
+            <div id="paperBalance" class="text-lg font-extrabold mono text-white mt-0.5">$10,000.00</div>
+          </div>
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Net PnL (After 0.1% Fee)</div>
+            <div id="paperPnl" class="text-lg font-extrabold mono text-emerald-400 mt-0.5">$0.00 (0.00%)</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-900/90 px-3 py-2.5 rounded-xl border border-slate-800">
+          <div>
+            <div class="text-xs font-bold text-white">🤖 Atomic Auto-Trade Bot</div>
+            <div class="text-[10px] text-slate-400">Strong Signal (≥75% Conf) ආවම Auto Entry/Exit</div>
+          </div>
+          <button id="autoBotToggle" onclick="toggleAutoBot()" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-400 border border-slate-700">
+            OFF
+          </button>
+        </div>
+
+        <div id="openPositionBox" class="hidden bg-cyan-950/30 border border-cyan-500/40 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between items-center text-xs font-bold">
+            <span id="posSideBadge" class="text-emerald-400 mono">LONG BTCUSDT</span>
+            <span id="posUnrealized" class="mono text-white">$0.00</span>
+          </div>
+          <div class="flex justify-between text-[11px] mono text-slate-400">
+            <span>Entry: <b id="posEntry" class="text-slate-200">--</b></span>
+            <button onclick="closeOpenPosition('MANUAL CLOSE')" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">Close Now</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openPaperPosition('LONG')" class="py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 font-extrabold text-xs">
+            ▲ MANUAL BUY / LONG
+          </button>
+          <button onclick="openPaperPosition('SHORT')" class="py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/50 font-extrabold text-xs">
+            ▼ MANUAL SELL / SHORT
+          </button>
+        </div>
+      </section>
+
+      <!-- Live Signal & Trade Log -->
+      <section class="lg:col-span-6 glass-card rounded-2xl p-4 space-y-2.5 flex flex-col">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white">📜 Live Signal & Trade Audit Log</h3>
+            <p class="text-[11px] text-slate-400">Strong Signals සහ Paper Trades වාර්තාව</p>
+          </div>
+          <span id="winRateLabel" class="text-[11px] mono text-slate-400">Win Rate: 0% (0W/0L)</span>
+        </div>
+
+        <div id="auditLogList" class="flex-1 max-h-60 overflow-y-auto space-y-1.5 pr-1">
+          <div class="text-center text-xs text-slate-500 py-8 mono">Waiting for real Binance 100ms atoms...</div>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    const TIMEFRAMES = [
+      { id: '1s',  label: '1S',  atoms: 10,     ms: 1000,     color: '#22d3ee', visible: true },
+      { id: '1m',  label: '1M',  atoms: 600,    ms: 60000,    color: '#10b981', visible: true },
+      { id: '3m',  label: '3M',  atoms: 1800,   ms: 180000,   color: '#a3e635', visible: true },
+      { id: '5m',  label: '5M',  atoms: 3000,   ms: 300000,   color: '#facc15', visible: true },
+      { id: '15m', label: '15M', atoms: 9000,   ms: 900000,   color: '#fb923c', visible: true },
+      { id: '30m', label: '30M', atoms: 18000,  ms: 1800000,  color: '#fb7185', visible: true },
+      { id: '1h',  label: '1H',  atoms: 36000,  ms: 3600000,  color: '#e879f9', visible: true },
+      { id: '4h',  label: '4H',  atoms: 144000, ms: 14400000, color: '#818cf8', visible: true },
+      { id: '1d',  label: '1D',  atoms: 864000, ms: 86400000, color: '#ffffff', visible: true }
+    ];
+
+    let currentSymbol = 'BTCUSDT';
+    let wsConnection = null;
+    let restPollTimer = null;
+    let isConnected = false;
+
+    let lastPrice = null;
+    let priceChange24h = 0;
+
+    let currentAtom = null;
+    let atomHistory = [];
+    let tickCountSecond = 0;
+    let currentTPS = 0;
+
+    let tfOpens = {};
+    let tfDeltas = {};
+    let unifiedHistory = [];
+
+    let patternMatchScore = 0;
+    let patternDirection = 'NEUTRAL';
+    let matchedPastWindow = [];
+    let currentWindow = [];
+
+    let soundEnabled = true;
+    let currentSignal = { action: 'WAIT', confidence: 0, entry: 0, tp: 0, sl: 0 };
+    let lastAlertTimestamp = 0;
+
+    let paperBalance = 10000;
+    let realizedPnl = 0;
+    let wins = 0;
+    let losses = 0;
+    let autoBotEnabled = false;
+    let openPosition = null;
+
+    function formatPrice(p) {
+      if (p === null || p === undefined || isNaN(p)) return '--';
+      if (p >= 1000) return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (p >= 1) return '$' + p.toFixed(4);
+      if (p >= 0.01) return '$' + p.toFixed(5);
+      return '$' + p.toFixed(8);
+    }
+
+    function playAlertChime(type = 'BUY') {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const freqs = type === 'BUY' ? [523.25, 659.25, 783.99, 1046.50] : [783.99, 659.25, 523.25, 392.00];
+
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.16, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundToggleBtn');
+      if (soundEnabled) {
+        btn.textContent = '🔊 Sound: ON';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        playAlertChime('BUY');
+      } else {
+        btn.textContent = '🔇 Sound: OFF';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700';
+      }
+    }
+
+    async function requestPushPermission() {
+      if (!('Notification' in window)) {
+        showToast('PUSH UNSUPPORTED', 'Browser does not support OS Push Notifications', 'WARN');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      const btn = document.getElementById('pushToggleBtn');
+      if (perm === 'granted') {
+        btn.textContent = '🔔 Push: ON';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        showToast('PUSH ENABLED', 'You will receive system notifications on Strong Signals!', 'BUY');
+      } else {
+        showToast('PERMISSION DENIED', 'Allow notifications in browser settings.', 'SELL');
+      }
+    }
+
+    function showToast(title, body, type = 'BUY') {
+      const banner = document.getElementById('toastBanner');
+      const box = document.getElementById('toastBox');
+      const icon = document.getElementById('toastIcon');
+      const tTitle = document.getElementById('toastTitle');
+      const tBody = document.getElementById('toastBody');
+
+      tTitle.textContent = title;
+      tBody.textContent = body;
+
+      if (type === 'BUY') {
+        icon.textContent = '🚀';
+        tTitle.className = 'text-xs font-extrabold tracking-wider uppercase text-emerald-400';
+        box.className = 'rounded-xl p-3.5 border backdrop-blur-xl shadow-2xl flex items-center justify-between gap-3 bg-slate-900/95 border-emerald-500/60';
+      } else if (type === 'SELL') {
+        icon.textContent = '🔻';
+        tTitle.className = 'text-xs font-extrabold tracking-wider uppercase text-rose-400';
+        box.className = 'rounded-xl p-3.5 border backdrop-blur-xl shadow-2xl flex items-center justify-between gap-3 bg-slate-900/95 border-rose-500/60';
+      } else {
+        icon.textContent = '⚡';
+        tTitle.className = 'text-xs font-extrabold tracking-wider uppercase text-amber-400';
+        box.className = 'rounded-xl p-3.5 border backdrop-blur-xl shadow-2xl flex items-center justify-between gap-3 bg-slate-900/95 border-amber-500/60';
+      }
+
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(hideToast, 5500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    function sendSystemPush(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body });
+        } catch (e) {}
+      }
+    }
+
+    function triggerTestAlert() {
+      playAlertChime('BUY');
+      const p = lastPrice ? formatPrice(lastPrice) : 'LIVE';
+      showToast(`TEST SIGNAL // ${currentSymbol}`, `Strong Atomic Alignment @ ${p} | Sound & Push Active`, 'BUY');
+      sendSystemPush(`ATOMIC RADAR: ${currentSymbol}`, `Test Alert @ ${p}`);
+    }
+
+    function loadCustomCoin() {
+      const raw = document.getElementById('coinSearchInput').value.trim().toUpperCase();
+      if (!raw) return;
+      const sym = raw.endsWith('USDT') ? raw : raw + 'USDT';
+      selectSymbol(sym);
+    }
+
+    function selectSymbol(sym) {
+      currentSymbol = sym;
+      document.getElementById('activeSymbolLabel').textContent = sym;
+      document.getElementById('coinSearchInput').value = sym;
+
+      document.querySelectorAll('.coin-pill').forEach(btn => {
+        if (btn.textContent + 'USDT' === sym) {
+          btn.className = 'coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-cyan-500 text-slate-950 border border-cyan-400';
+        } else {
+          btn.className = 'coin-pill px-2.5 py-1 rounded-lg text-[11px] font-bold mono bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400';
+        }
+      });
+
+      lastPrice = null;
+      atomHistory = [];
+      currentAtom = null;
+      tfOpens = {};
+      tfDeltas = {};
+      unifiedHistory = [];
+      patternMatchScore = 0;
+      patternDirection = 'NEUTRAL';
+      matchedPastWindow = [];
+      currentWindow = [];
+
+      document.getElementById('livePriceDisplay').textContent = 'LOADING...';
+      reconnectFeed();
+    }
+
+    function setConnectionStatus(status, label) {
+      const badge = document.getElementById('connBadge');
+      const dot = document.getElementById('connDot');
+      const text = document.getElementById('connText');
+      text.textContent = label;
+
+      if (status === 'LIVE') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+      } else if (status === 'CONNECTING') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-amber-500/15 text-amber-300 border border-amber-500/40';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-rose-500/15 text-rose-300 border border-rose-500/40';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+      }
+    }
+
+    async function fetchBinanceWithFallback(path) {
+      const bases = [
+        'https://data-api.binance.vision',
+        'https://api.binance.com',
+        'https://api1.binance.com',
+        'https://api2.binance.com'
+      ];
+      for (const base of bases) {
+        try {
+          const controller = new AbortController();
+          const id = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(base + path, { signal: controller.signal });
+          clearTimeout(id);
+          if (res.ok) return await res.json();
+        } catch (e) {}
+      }
+      throw new Error('All Binance REST endpoints unreachable');
+    }
+
+    async function bootstrapRealContext() {
+      try {
+        const [ticker, k1m, k3m, k5m, k15m, k30m, k1h, k4h, k1d] = await Promise.all([
+          fetchBinanceWithFallback(`/api/v3/ticker/24hr?symbol=${currentSymbol}`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=1m&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=3m&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=5m&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=15m&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=30m&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=1h&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=4h&limit=1`),
+          fetchBinanceWithFallback(`/api/v3/klines?symbol=${currentSymbol}&interval=1d&limit=1`)
+        ]);
+
+        const liveP = parseFloat(ticker.lastPrice);
+        priceChange24h = parseFloat(ticker.priceChangePercent);
+
+        tfOpens['1s']  = liveP;
+        tfOpens['1m']  = parseFloat(k1m[0][1]);
+        tfOpens['3m']  = parseFloat(k3m[0][1]);
+        tfOpens['5m']  = parseFloat(k5m[0][1]);
+        tfOpens['15m'] = parseFloat(k15m[0][1]);
+        tfOpens['30m'] = parseFloat(k30m[0][1]);
+        tfOpens['1h']  = parseFloat(k1h[0][1]);
+        tfOpens['4h']  = parseFloat(k4h[0][1]);
+        tfOpens['1d']  = parseFloat(k1d[0][1]);
+
+        ingestRealTick(liveP, 0.1, true);
+        updateHeaderPriceUI();
+      } catch (e) {}
+    }
+
+    function reconnectFeed() {
+      if (wsConnection) {
+        try { wsConnection.close(); } catch (e) {}
+        wsConnection = null;
+      }
+      if (restPollTimer) {
+        clearInterval(restPollTimer);
+        restPollTimer = null;
+      }
+
+      isConnected = false;
+      setConnectionStatus('CONNECTING', `CONNECTING ${currentSymbol}...`);
+
+      bootstrapRealContext();
+
+      const streamName = currentSymbol.toLowerCase() + '@aggTrade';
+      const wsUrls = [
+        `wss://stream.binance.com:9443/ws/${streamName}`,
+        `wss://data-stream.binance.vision/ws/${streamName}`
+      ];
+
+      let connectedWs = false;
+      wsUrls.forEach((url) => {
+        try {
+          const ws = new WebSocket(url);
+          ws.onopen = () => {
+            if (connectedWs) { ws.close(); return; }
+            connectedWs = true;
+            wsConnection = ws;
+            isConnected = true;
+            setConnectionStatus('LIVE', `BINANCE WS LIVE (${currentSymbol})`);
+          };
+          ws.onmessage = (evt) => {
+            const d = JSON.parse(evt.data);
+            if (d && d.p) {
+              const price = parseFloat(d.p);
+              const qty = parseFloat(d.q);
+              const isBuyerMaker = d.m;
+              ingestRealTick(price, qty, !isBuyerMaker);
+            }
+          };
+          ws.onerror = () => {};
+          ws.onclose = () => {
+            if (ws === wsConnection) {
+              isConnected = false;
+              startRestFallbackPolling();
+            }
+          };
+        } catch (e) {}
+      });
+
+      setTimeout(() => {
+        if (!connectedWs) {
+          startRestFallbackPolling();
+        }
+      }, 4000);
+    }
+
+    function startRestFallbackPolling() {
+      if (restPollTimer) return;
+      setConnectionStatus('CONNECTING', 'TRYING BINANCE REST API...');
+      restPollTimer = setInterval(async () => {
+        try {
+          const trades = await fetchBinanceWithFallback(`/api/v3/aggTrades?symbol=${currentSymbol}&limit=15`);
+          if (Array.isArray(trades) && trades.length > 0) {
+            isConnected = true;
+            setConnectionStatus('LIVE', `BINANCE REST LIVE (${currentSymbol})`);
+            trades.forEach(t => {
+              ingestRealTick(parseFloat(t.p), parseFloat(t.q), !t.m);
+            });
+          }
+        } catch (e) {
+          isConnected = false;
+          setConnectionStatus('OFFLINE', 'OFFLINE — OPEN VIA GITHUB / SAFARI');
+        }
+      }, 300);
+    }
+
+    function ingestRealTick(price, qty, isBuy) {
+      lastPrice = price;
+      tickCountSecond++;
+
+      TIMEFRAMES.forEach(tf => {
+        if (!tfOpens[tf.id]) tfOpens[tf.id] = price;
+      });
+
+      if (!currentAtom) {
+        currentAtom = {
+          time: Date.now(),
+          open: price,
+          high: price,
+          low: price,
+          close: price,
+          buyVol: isBuy ? qty : 0,
+          sellVol: isBuy ? 0 : qty
+        };
+      } else {
+        if (price > currentAtom.high) currentAtom.high = price;
+        if (price < currentAtom.low) currentAtom.low = price;
+        currentAtom.close = price;
+        if (isBuy) currentAtom.buyVol += qty;
+        else currentAtom.sellVol += qty;
+      }
+    }
+
+    function startAtomicClock() {
+      setInterval(() => {
+        if (lastPrice === null) return;
+
+        const atom = currentAtom || {
+          time: Date.now(),
+          open: lastPrice,
+          high: lastPrice,
+          low: lastPrice,
+          close: lastPrice,
+          buyVol: 0,
+          sellVol: 0
+        };
+        atom.delta = atom.buyVol - atom.sellVol;
+        atomHistory.push(atom);
+        if (atomHistory.length > 1500) atomHistory.shift();
+
+        currentAtom = null;
+
+        const snapshot = { time: Date.now() };
+        TIMEFRAMES.forEach(tf => {
+          let baseOpen = tfOpens[tf.id] || lastPrice;
+          if (atomHistory.length >= tf.atoms) {
+            baseOpen = atomHistory[atomHistory.length - tf.atoms].open;
+          }
+          const pct = ((lastPrice - baseOpen) / baseOpen) * 100;
+          tfDeltas[tf.id] = pct;
+          snapshot[tf.id] = pct;
+        });
+
+        unifiedHistory.push(snapshot);
+        if (unifiedHistory.length > 140) unifiedHistory.shift();
+
+        runPatternMatcher();
+        evaluateMasterSignal();
+        updatePaperPositionPnL();
+        updateUIFrames();
+      }, 100);
+
+      setInterval(() => {
+        currentTPS = tickCountSecond;
+        tickCountSecond = 0;
+        document.getElementById('tpsVal').textContent = currentTPS;
+        updateHeaderPriceUI();
+      }, 1000);
+    }
+
+    function updateHeaderPriceUI() {
+      if (lastPrice === null) return;
+      document.getElementById('livePriceDisplay').textContent = formatPrice(lastPrice);
+      const chgEl = document.getElementById('live24hChange');
+      chgEl.textContent = (priceChange24h >= 0 ? '+' : '') + priceChange24h.toFixed(2) + '% (24h)';
+      chgEl.className = 'text-xs font-bold mono ' + (priceChange24h >= 0 ? 'text-emerald-400' : 'text-rose-400');
+    }
+
+    function runPatternMatcher() {
+      const W = 12;
+      const F = 6;
+      document.getElementById('patternBufLabel').textContent = `Buf: ${atomHistory.length}/1500`;
+
+      if (atomHistory.length < W * 3 + F) return;
+
+      const recent = atomHistory.slice(-W);
+      currentWindow = normalizeSeries(recent.map(a => a.close));
+
+      let bestSim = -1;
+      let bestIdx = -1;
+
+      for (let i = 0; i < atomHistory.length - W - F - 5; i++) {
+        const cand = atomHistory.slice(i, i + W);
+        const candNorm = normalizeSeries(cand.map(a => a.close));
+        const sim = cosineSimilarity(currentWindow, candNorm);
+        if (sim > bestSim) {
+          bestSim = sim;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx >= 0 && bestSim > 0) {
+        patternMatchScore = Math.min(99.9, Math.max(0, bestSim * 100));
+        const matchedSlice = atomHistory.slice(bestIdx, bestIdx + W);
+        matchedPastWindow = normalizeSeries(matchedSlice.map(a => a.close));
+
+        const futureClose = atomHistory[bestIdx + W + F - 1].close;
+        const pastEndClose = matchedSlice[W - 1].close;
+        const outcomePct = ((futureClose - pastEndClose) / pastEndClose) * 100;
+
+        const outEl = document.getElementById('patternOutcomeLabel');
+        if (outcomePct > 0.002) {
+          patternDirection = 'BULLISH';
+          outEl.textContent = `BULLISH (+${outcomePct.toFixed(3)}%)`;
+          outEl.className = 'text-xs font-extrabold mono text-emerald-400';
+        } else if (outcomePct < -0.002) {
+          patternDirection = 'BEARISH';
+          outEl.textContent = `BEARISH (${outcomePct.toFixed(3)}%)`;
+          outEl.className = 'text-xs font-extrabold mono text-rose-400';
+        } else {
+          patternDirection = 'NEUTRAL';
+          outEl.textContent = 'FLAT / CONSOLIDATION';
+          outEl.className = 'text-xs font-extrabold mono text-slate-400';
+        }
+
+        document.getElementById('patternMatchPct').textContent = patternMatchScore.toFixed(1) + '%';
+      }
+    }
+
+    function normalizeSeries(arr) {
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const std = Math.sqrt(arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / arr.length) || 1e-9;
+      return arr.map(v => (v - mean) / std);
+    }
+
+    function cosineSimilarity(a, b) {
+      let dot = 0, magA = 0, magB = 0;
+      for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i];
+        magA += a[i] * a[i];
+        magB += b[i] * b[i];
+      }
+      const denom = Math.sqrt(magA) * Math.sqrt(magB);
+      return denom === 0 ? 0 : dot / denom;
+    }
+
+    function evaluateMasterSignal() {
+      if (lastPrice === null) return;
+
+      let bullCount = 0;
+      let bearCount = 0;
+      TIMEFRAMES.forEach(tf => {
+        const d = tfDeltas[tf.id] || 0;
+        if (d > 0.001) bullCount++;
+        else if (d < -0.001) bearCount++;
+      });
+
+      const microBull = (tfDeltas['1s'] || 0) > 0 && (tfDeltas['1m'] || 0) > 0;
+      const microBear = (tfDeltas['1s'] || 0) < 0 && (tfDeltas['1m'] || 0) < 0;
+
+      const macroIds = ['15m', '30m', '1h', '4h', '1d'];
+      const macroBullCount = macroIds.filter(id => (tfDeltas[id] || 0) > 0).length;
+      const macroBearCount = macroIds.filter(id => (tfDeltas[id] || 0) < 0).length;
+
+      const chkMicro = document.getElementById('chkMicro');
+      chkMicro.textContent = microBull ? '✓ BULL' : (microBear ? '✓ BEAR' : 'MIXED');
+      chkMicro.className = 'mono font-bold ' + (microBull ? 'text-emerald-400' : (microBear ? 'text-rose-400' : 'text-slate-500'));
+
+      const chkMacro = document.getElementById('chkMacro');
+      chkMacro.textContent = macroBullCount >= 4 ? `✓ BULL (${macroBullCount}/5)` : (macroBearCount >= 4 ? `✓ BEAR (${macroBearCount}/5)` : `${Math.max(macroBullCount, macroBearCount)}/5`);
+      chkMacro.className = 'mono font-bold ' + (macroBullCount >= 4 ? 'text-emerald-400' : (macroBearCount >= 4 ? 'text-rose-400' : 'text-slate-500'));
+
+      const chkPat = document.getElementById('chkPattern');
+      chkPat.textContent = `${patternMatchScore.toFixed(0)}% ${patternDirection === 'NEUTRAL' ? '' : patternDirection}`;
+      chkPat.className = 'mono font-bold ' + (patternDirection === 'BULLISH' ? 'text-emerald-400' : (patternDirection === 'BEARISH' ? 'text-rose-400' : 'text-slate-500'));
+
+      const maxAligned = Math.max(bullCount, bearCount);
+      document.getElementById('alignedCountLabel').textContent = `${maxAligned}/9 Timeframes Aligned`;
+
+      let action = 'WAIT';
+      let conf = Math.round((maxAligned / 9) * 70 + (patternMatchScore / 100) * 30);
+
+      if (bullCount >= 7 && microBull && patternDirection !== 'BEARISH') {
+        action = 'STRONG BUY';
+      } else if (bearCount >= 7 && microBear && patternDirection !== 'BULLISH') {
+        action = 'STRONG SELL';
+      }
+
+      document.getElementById('signalScoreBadge').textContent = `CONF: ${conf}%`;
+
+      const radarCard = document.getElementById('signalRadarCard');
+      const actionBox = document.getElementById('signalActionBox');
+      const actionText = document.getElementById('signalActionText');
+      const subText = document.getElementById('signalSubText');
+      const execBtn = document.getElementById('execSignalBtn');
+
+      if (action === 'STRONG BUY') {
+        const tp = lastPrice * 1.006;
+        const sl = lastPrice * 0.997;
+        currentSignal = { action, confidence: conf, entry: lastPrice, tp, sl };
+
+        radarCard.className = 'glass-card rounded-2xl p-4 border-emerald-500/80 pulse-ring transition-all duration-300';
+        actionBox.className = 'md:col-span-5 rounded-xl p-3.5 bg-emerald-500/15 border border-emerald-500/60 text-center';
+        actionText.textContent = '🚀 STRONG BUY SIGNAL';
+        actionText.className = 'text-xl sm:text-2xl font-extrabold tracking-tight text-emerald-300 mt-1';
+        subText.textContent = `${bullCount}/9 TFs Bullish + 100ms Atomic Surge`;
+
+        document.getElementById('sigEntry').textContent = formatPrice(lastPrice);
+        document.getElementById('sigTP').textContent = formatPrice(tp);
+        document.getElementById('sigSL').textContent = formatPrice(sl);
+
+        execBtn.disabled = false;
+        execBtn.textContent = '⚡ EXECUTE BUY SIGNAL';
+        execBtn.className = 'w-full mt-1 py-1.5 rounded-lg text-[11px] font-extrabold tracking-wide bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer transition';
+
+        triggerSignalNotification('BUY', conf);
+      } else if (action === 'STRONG SELL') {
+        const tp = lastPrice * 0.994;
+        const sl = lastPrice * 1.003;
+        currentSignal = { action, confidence: conf, entry: lastPrice, tp, sl };
+
+        radarCard.className = 'glass-card rounded-2xl p-4 border-rose-500/80 pulse-ring-red transition-all duration-300';
+        actionBox.className = 'md:col-span-5 rounded-xl p-3.5 bg-rose-500/15 border border-rose-500/60 text-center';
+        actionText.textContent = '🔻 STRONG SELL SIGNAL';
+        actionText.className = 'text-xl sm:text-2xl font-extrabold tracking-tight text-rose-300 mt-1';
+        subText.textContent = `${bearCount}/9 TFs Bearish + 100ms Atomic Drop`;
+
+        document.getElementById('sigEntry').textContent = formatPrice(lastPrice);
+        document.getElementById('sigTP').textContent = formatPrice(tp);
+        document.getElementById('sigSL').textContent = formatPrice(sl);
+
+        execBtn.disabled = false;
+        execBtn.textContent = '⚡ EXECUTE SELL SIGNAL';
+        execBtn.className = 'w-full mt-1 py-1.5 rounded-lg text-[11px] font-extrabold tracking-wide bg-rose-500 hover:bg-rose-400 text-white cursor-pointer transition';
+
+        triggerSignalNotification('SELL', conf);
+      } else {
+        currentSignal = { action: 'WAIT', confidence: conf, entry: lastPrice, tp: 0, sl: 0 };
+        radarCard.className = 'glass-card rounded-2xl p-4 border-slate-700/80 transition-all duration-300';
+        actionBox.className = 'md:col-span-5 rounded-xl p-3.5 bg-slate-900/90 border border-slate-700/80 text-center';
+        actionText.textContent = 'SCANNING / WAIT';
+        actionText.className = 'text-xl sm:text-2xl font-extrabold tracking-tight text-slate-300 mt-1';
+        subText.textContent = `Aligned: ${bullCount} Bull / ${bearCount} Bear (Need ≥7)`;
+
+        document.getElementById('sigEntry').textContent = formatPrice(lastPrice);
+        document.getElementById('sigTP').textContent = '--';
+        document.getElementById('sigSL').textContent = '--';
+
+        execBtn.disabled = true;
+        execBtn.textContent = 'NO ACTIVE SIGNAL';
+        execBtn.className = 'w-full mt-1 py-1.5 rounded-lg text-[11px] font-extrabold tracking-wide bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed transition';
+      }
+    }
+
+    function triggerSignalNotification(side, conf) {
+      const now = Date.now();
+      if (now - lastAlertTimestamp < 15000) return;
+      lastAlertTimestamp = now;
+
+      const title = `STRONG ${side} // ${currentSymbol}`;
+      const body = `Price: ${formatPrice(lastPrice)} | Confidence: ${conf}%`;
+
+      playAlertChime(side);
+      showToast(title, body, side);
+      sendSystemPush(title, body);
+      appendAuditLog('SIGNAL', `${title} @ ${formatPrice(lastPrice)} (${conf}%)`, side === 'BUY' ? 'emerald' : 'rose');
+
+      if (autoBotEnabled && !openPosition && conf >= 75) {
+        openPaperPosition(side === 'BUY' ? 'LONG' : 'SHORT');
+      }
+    }
+
+    function toggleAutoBot() {
+      autoBotEnabled = !autoBotEnabled;
+      const btn = document.getElementById('autoBotToggle');
+      if (autoBotEnabled) {
+        btn.textContent = 'ON (ACTIVE)';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 text-slate-950 border border-emerald-400';
+      } else {
+        btn.textContent = 'OFF';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-400 border border-slate-700';
+      }
+    }
+
+    function executeSignalTrade() {
+      if (currentSignal.action === 'STRONG BUY') openPaperPosition('LONG');
+      else if (currentSignal.action === 'STRONG SELL') openPaperPosition('SHORT');
+    }
+
+    function openPaperPosition(side) {
+      if (!lastPrice || openPosition) return;
+      const sizeUsd = 2000;
+      const entryFee = sizeUsd * 0.001;
+      paperBalance -= entryFee;
+
+      openPosition = {
+        symbol: currentSymbol,
+        side,
+        entry: lastPrice,
+        sizeUsd,
+        tp: side === 'LONG' ? lastPrice * 1.006 : lastPrice * 0.994,
+        sl: side === 'LONG' ? lastPrice * 0.997 : lastPrice * 1.003
+      };
+
+      document.getElementById('openPositionBox').classList.remove('hidden');
+      const badge = document.getElementById('posSideBadge');
+      badge.textContent = `${side} ${currentSymbol}`;
+      badge.className = 'mono font-extrabold ' + (side === 'LONG' ? 'text-emerald-400' : 'text-rose-400');
+      document.getElementById('posEntry').textContent = formatPrice(lastPrice);
+
+      appendAuditLog('TRADE', `OPEN ${side} ${currentSymbol} @ ${formatPrice(lastPrice)}`, side === 'LONG' ? 'emerald' : 'rose');
+      updatePaperSummaryUI();
+    }
+
+    function updatePaperPositionPnL() {
+      if (!openPosition || !lastPrice || openPosition.symbol !== currentSymbol) return;
+      const diffPct = openPosition.side === 'LONG'
+        ? (lastPrice - openPosition.entry) / openPosition.entry
+        : (openPosition.entry - lastPrice) / openPosition.entry;
+
+      const grossPnl = openPosition.sizeUsd * diffPct;
+      const unEl = document.getElementById('posUnrealized');
+      unEl.textContent = (grossPnl >= 0 ? '+$' : '-$') + Math.abs(grossPnl).toFixed(2);
+      unEl.className = 'mono font-extrabold ' + (grossPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
+
+      if (openPosition.side === 'LONG') {
+        if (lastPrice >= openPosition.tp) closeOpenPosition('TAKE PROFIT HIT');
+        else if (lastPrice <= openPosition.sl) closeOpenPosition('STOP LOSS HIT');
+      } else {
+        if (lastPrice <= openPosition.tp) closeOpenPosition('TAKE PROFIT HIT');
+        else if (lastPrice >= openPosition.sl) closeOpenPosition('STOP LOSS HIT');
+      }
+    }
+
+    function closeOpenPosition(reason) {
+      if (!openPosition || !lastPrice) return;
+      const diffPct = openPosition.side === 'LONG'
+        ? (lastPrice - openPosition.entry) / openPosition.entry
+        : (openPosition.entry - lastPrice) / openPosition.entry;
+
+      const grossPnl = openPosition.sizeUsd * diffPct;
+      const exitFee = openPosition.sizeUsd * 0.001;
+      const net = grossPnl - exitFee;
+
+      paperBalance += net;
+      realizedPnl += net;
+      if (net >= 0) wins++;
+      else losses++;
+
+      appendAuditLog('CLOSE', `${reason}: ${openPosition.side} ${openPosition.symbol} | Net: ${net >= 0 ? '+$' : '-$'}${Math.abs(net).toFixed(2)}`, net >= 0 ? 'emerald' : 'rose');
+
+      openPosition = null;
+      document.getElementById('openPositionBox').classList.add('hidden');
+      updatePaperSummaryUI();
+    }
+
+    function resetPaperAccount() {
+      paperBalance = 10000;
+      realizedPnl = 0;
+      wins = 0;
+      losses = 0;
+      openPosition = null;
+      document.getElementById('openPositionBox').classList.add('hidden');
+      updatePaperSummaryUI();
+    }
+
+    function updatePaperSummaryUI() {
+      document.getElementById('paperBalance').textContent = '$' + paperBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const pnlPct = ((paperBalance - 10000) / 10000) * 100;
+      const pnlEl = document.getElementById('paperPnl');
+      pnlEl.textContent = `${realizedPnl >= 0 ? '+$' : '-$'}${Math.abs(realizedPnl).toFixed(2)} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`;
+      pnlEl.className = 'text-lg font-extrabold mono mt-0.5 ' + (realizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
+
+      const total = wins + losses;
+      const wr = total > 0 ? ((wins / total) * 100).toFixed(0) : 0;
+      document.getElementById('winRateLabel').textContent = `Win Rate: ${wr}% (${wins}W/${losses}L)`;
+    }
+
+    function appendAuditLog(tag, msg, color) {
+      const list = document.getElementById('auditLogList');
+      if (list.children.length === 1 && list.children[0].textContent.includes('Waiting')) {
+        list.innerHTML = '';
+      }
+      const timeStr = new Date().toLocaleTimeString('en-GB');
+      const row = document.createElement('div');
+      row.className = `flex items-center justify-between text-[11px] mono px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-${color}-500/30`;
+      row.innerHTML = `
+        <div class="flex items-center gap-2 truncate">
+          <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-${color}-500/20 text-${color}-300">${tag}</span>
+          <span class="text-slate-200 truncate">${msg}</span>
+        </div>
+        <span class="text-slate-500 text-[10px] shrink-0 ml-2">${timeStr}</span>
+      `;
+      list.prepend(row);
+      if (list.children.length > 40) list.removeChild(list.lastChild);
+    }
+
+    function initLegendPills() {
+      const grid = document.getElementById('tfLegendGrid');
+      grid.innerHTML = '';
+      TIMEFRAMES.forEach(tf => {
+        const btn = document.createElement('button');
+        btn.id = `legend_${tf.id}`;
+        btn.onclick = () => {
+          tf.visible = !tf.visible;
+          updateLegendPills();
+        };
+        btn.className = 'flex items-center justify-between px-2 py-1.5 rounded-lg border text-[10px] mono font-bold transition bg-slate-950/90';
+        btn.style.borderColor = tf.color;
+        btn.innerHTML = `
+          <span class="flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full" style="background:${tf.color}"></span>
+            <span class="text-white">${tf.label}</span>
+          </span>
+          <span id="val_${tf.id}" class="text-slate-300">0.00%</span>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function updateLegendPills() {
+      TIMEFRAMES.forEach(tf => {
+        const btn = document.getElementById(`legend_${tf.id}`);
+        const valEl = document.getElementById(`val_${tf.id}`);
+        if (!btn || !valEl) return;
+        const d = tfDeltas[tf.id] || 0;
+        valEl.textContent = (d >= 0 ? '+' : '') + d.toFixed(2) + '%';
+        btn.style.opacity = tf.visible ? '1' : '0.35';
+      });
+    }
+
+    function toggleAllLayers(state) {
+      TIMEFRAMES.forEach(tf => tf.visible = state);
+      updateLegendPills();
+    }
+
+    function focusCoreLayers() {
+      const core = ['1s', '1m', '1h', '1d'];
+      TIMEFRAMES.forEach(tf => tf.visible = core.includes(tf.id));
+      updateLegendPills();
+    }
+
+    function updateUIFrames() {
+      document.getElementById('atomCountBadge').textContent = `${atomHistory.length} ATOMS`;
+      updateLegendPills();
+      drawUnifiedChart();
+      drawAtomicStreamChart();
+      drawPatternMatchChart();
+    }
+
+    function drawUnifiedChart() {
+      const canvas = document.getElementById('unifiedChartCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (unifiedHistory.length < 2) return;
+
+      let maxAbs = 0.05;
+      unifiedHistory.forEach(snap => {
+        TIMEFRAMES.forEach(tf => {
+          if (tf.visible && snap[tf.id] !== undefined) {
+            maxAbs = Math.max(maxAbs, Math.abs(snap[tf.id]));
+          }
+        });
+      });
+      maxAbs *= 1.18;
+
+      const midY = h / 2;
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.font = '10px JetBrains Mono';
+      ctx.fillText(`+${maxAbs.toFixed(2)}%`, 8, 14);
+      ctx.fillText('0.00% ATOMIC BASELINE', 8, midY - 5);
+      ctx.fillText(`-${maxAbs.toFixed(2)}%`, 8, h - 6);
+
+      TIMEFRAMES.forEach(tf => {
+        if (!tf.visible) return;
+        ctx.strokeStyle = tf.color;
+        ctx.lineWidth = tf.id === '1s' || tf.id === '1d' ? 2.2 : 1.6;
+        ctx.beginPath();
+
+        unifiedHistory.forEach((snap, idx) => {
+          const x = (idx / (unifiedHistory.length - 1)) * (w - 48) + 8;
+          const val = snap[tf.id] || 0;
+          const y = midY - (val / maxAbs) * (midY - 18);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const lastSnap = unifiedHistory[unifiedHistory.length - 1];
+        const endY = midY - ((lastSnap[tf.id] || 0) / maxAbs) * (midY - 18);
+        ctx.fillStyle = tf.color;
+        ctx.font = 'bold 9px JetBrains Mono';
+        ctx.fillText(tf.label, w - 34, Math.max(12, Math.min(h - 6, endY + 3)));
+      });
+    }
+
+    function drawAtomicStreamChart() {
+      const canvas = document.getElementById('atomicStreamCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const slice = atomHistory.slice(-65);
+      if (slice.length < 2) return;
+
+      let minP = Infinity, maxP = -Infinity, maxVol = 0.0001;
+      let totalBuy = 0, totalSell = 0;
+
+      slice.forEach(a => {
+        if (a.low < minP) minP = a.low;
+        if (a.high > maxP) maxP = a.high;
+        const v = a.buyVol + a.sellVol;
+        if (v > maxVol) maxVol = v;
+        totalBuy += a.buyVol;
+        totalSell += a.sellVol;
+      });
+
+      const flowPct = (totalBuy + totalSell) > 0 ? ((totalBuy - totalSell) / (totalBuy + totalSell)) * 100 : 0;
+      const flowEl = document.getElementById('flowVal');
+      flowEl.textContent = (flowPct >= 0 ? '+' : '') + flowPct.toFixed(0) + '%';
+      flowEl.className = flowPct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+      const range = (maxP - minP) || (minP * 0.0001) || 1;
+      const candleAreaH = h * 0.72;
+      const stepX = w / slice.length;
+
+      slice.forEach((a, i) => {
+        const x = i * stepX + stepX * 0.5;
+        const isUp = a.close >= a.open;
+        const color = isUp ? '#10b981' : '#f43f5e';
+
+        const yHigh = 10 + ((maxP - a.high) / range) * (candleAreaH - 16);
+        const yLow  = 10 + ((maxP - a.low) / range) * (candleAreaH - 16);
+        const yOpen = 10 + ((maxP - a.open) / range) * (candleAreaH - 16);
+        const yClose= 10 + ((maxP - a.close) / range) * (candleAreaH - 16);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yHigh);
+        ctx.lineTo(x, yLow);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+        ctx.fillRect(x - stepX * 0.32, bodyTop, stepX * 0.64, bodyH);
+
+        const vol = a.buyVol + a.sellVol;
+        const vH = (vol / maxVol) * (h * 0.22);
+        ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.45)' : 'rgba(244, 63, 94, 0.45)';
+        ctx.fillRect(x - stepX * 0.32, h - vH, stepX * 0.64, vH);
+      });
+    }
+
+    function drawPatternMatchChart() {
+      const canvas = document.getElementById('patternMatchCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (currentWindow.length < 2) return;
+
+      const drawNormLine = (series, color, dashed) => {
+        if (!series || series.length < 2) return;
+        const minV = Math.min(...series, -2);
+        const maxV = Math.max(...series, 2);
+        const rng = (maxV - minV) || 1;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash(dashed ? [4, 4] : []);
+        ctx.beginPath();
+        series.forEach((v, idx) => {
+          const x = (idx / (series.length - 1)) * (w - 20) + 10;
+          const y = 12 + ((maxV - v) / rng) * (h - 24);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+
+      drawNormLine(matchedPastWindow, '#f59e0b', true);
+      drawNormLine(currentWindow, '#22d3ee', false);
+    }
+
+    initLegendPills();
+    selectSymbol('BTCUSDT');
+    startAtomicClock();
+  </script>
+</body>
+</html>
